@@ -1,0 +1,63 @@
+name: SEO Quality Gate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  title-tag-placement:
+    name: Title tag placement
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps chromium
+
+      - name: Build
+        run: npm run build
+
+      - name: Start app
+        run: npx next start -p 3311 &
+
+      - name: Wait for app to be ready
+        run: |
+          for i in $(seq 1 30); do
+            if curl -sf http://localhost:3311 > /dev/null; then
+              echo "App is up."
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "App never became ready." >&2
+          exit 1
+
+      - name: Run quality gate
+        run: node checks/title-in-head.js http://localhost:3311
+
+      - name: Upload gate result
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gate-result
+          path: gate-result.json
+          if-no-files-found: ignore
+
+      - name: Notify SEO on failure
+        if: always()
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+        run: node checks/notify.js
