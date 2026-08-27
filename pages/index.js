@@ -10,7 +10,7 @@ const PAGE_TITLE = "Trailhead 3-Season Jacket | Northfield Outfitters";
 // "refactored". The CI gate (checks/title-in-head.js) tests exactly this
 // default render — no query param — so it catches the regression the same
 // way it would in a real repo, the moment this line changes.
-const DEFAULT_VARIANT = "refactored";
+const DEFAULT_VARIANT = "stable";
 
 export default function ProductPage() {
   const router = useRouter();
